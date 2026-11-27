@@ -237,8 +237,8 @@ catch 块中增加错误信息返回逻辑
 
 ## 8. 与其他技能的协作
 
-- 与 `code-review` 配合：code-review 完成后，使用本技能将审查修正作为一个整体提交。
-- 与 `subagent-driven-development` 配合：子代理返回变更后，使用本技能统一提交。
+- 与 `wf-code-review` 配合：wf-code-review 完成后，使用本技能将审查修正作为一个整体提交。
+- 与 `wf-subagent-driven-development` 配合：子代理返回变更后，使用本技能统一提交。
 
 ## 9. 禁止模式
 

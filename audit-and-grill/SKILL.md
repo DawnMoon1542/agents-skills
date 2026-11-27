@@ -20,9 +20,9 @@ description: 对给定文档或代码执行一致性审计与对抗性复核—�
 
 不适用：
 
-- 单纯的代码质量审查：交给 `code-review`
+- 单纯的代码质量审查：交给 `wf-code-review`
 - 单纯的功能验收：交给 `branch-review`
-- 不知道正确行为是什么时：先回到 `grill-with-docs` 明确领域规则，否则审计没有判定基准
+- 不知道正确行为是什么时：先回到 `wf-grill-with-docs` 明确领域规则，否则审计没有判定基准
 
 ## 输入
 
@@ -186,10 +186,10 @@ digraph audit {
 
 | 技能 | 关系 |
 |---|---|
-| `code-review` | 在一致性通过之后判断实现质量；本技能不评价代码风格与抽象 |
+| `wf-code-review` | 在一致性通过之后判断实现质量；本技能不评价代码风格与抽象 |
 | `branch-review` | 内联调用本技能的对照与复核流程，判断分支目标是否达成 |
-| `grill-with-docs` | 负责产生领域的正确行为；本技能消费这些规则，不重新定义 |
-| `smart-exec-plan` | Task 审查只需覆盖当前 Task 的声明子集，全量审计在 Stage 或分支末尾执行 |
+| `wf-grill-with-docs` | 负责产生领域的正确行为；本技能消费这些规则，不重新定义 |
+| `wf-smart-exec-plan` | Task 审查只需覆盖当前 Task 的声明子集，全量审计在 Stage 或分支末尾执行 |
 
 ## 禁止事项
 
