@@ -1,6 +1,8 @@
 # Skills 技能总览
 
-本文档介绍 `/Users/dawnmoon/.agents/skills` 下的 45 个技能。`~/.claude/skills` 中的条目都是指向本目录的符号链接，修改技能时只改本目录下的源文件；`smyw` 位于 `show-me-you-want-skill/skills/smyw/`，链接名为 `smyw`。
+本文档介绍 `/Users/dawnmoon/.agents/skills` 下的 45 个技能。`~/.claude/skills` 中的条目都是指向本目录的符号链接，修改技能时只改本目录下的源文件。
+
+来自外部仓库、与上游一致的技能以 git submodule 形式放在 `.vendor/<仓库名>/`，顶层保留同名符号链接指向其中的技能目录：agent-browser、answer-me-with-html、design-taste-frontend、guizang-ppt-skill、md2html、modern-web-guidance、node-best-practices、react-best-practices、slidev、smyw。`.vendor` 以点开头，pi 递归查找技能时会跳过它，只通过顶层链接加载选定的技能。新设备克隆本仓库后运行 `git submodule update --init` 取回这些目录；更新某个上游时在 `.vendor/<仓库名>` 中切换到新提交，再在本仓库提交新的版本号。
 
 ## 一、研发流程（13 个 wf-* 与 arena，共 14 个）
 
@@ -111,7 +113,7 @@ wf-smart-exec-plan 设启动分支为 `x`，按实际开发内容创建分支 `y
 | `blast-radius` | 发布前找出改动在 diff 之外可能破坏的地方，证明改动安全所依赖的事实，停在第 1、2 级写“未证明” |
 | `audit-and-grill` | 把文档声明拆成原子条目逐条对照实现，再由独立复核者尝试推翻结论 |
 
-## 三、经验沉淀、性能与质量（5 个）
+## 三、经验沉淀、性能与质量（4 个）
 
 | 技能 | 职责 |
 |---|---|
@@ -119,7 +121,6 @@ wf-smart-exec-plan 设启动分支为 `x`，按实际开发内容创建分支 `y
 | `correct` | 把反复出现的错误改成检查或结构约束，并证明检查能拦住真实的历史错误 |
 | `benchmark-checklist` | 报告或依据性能数字行动前的七问检查与报告格式 |
 | `perf-investigation` | 性能问题排查与单一指标的迭代优化，冻结测量方式、一次只改一处 |
-| `full-output-enforcement` | 禁止省略与占位，要求完整输出 |
 
 ## 四、需求、上下文与协作（5 个）
 
@@ -147,12 +148,13 @@ wf-smart-exec-plan 设启动分支为 `x`，按实际开发内容创建分支 `y
 | `frontend-ui-design-morandi-color-scheme` | 低饱和莫兰迪配色方案 |
 | `smyw` | 改动页面、交互流程或前后端接口前，生成可拖动、可批注的单文件 HTML 变更预览，反馈可复制回对话 |
 
-## 七、文档、演示与视觉（4 个）
+## 七、文档、写作、演示与视觉（5 个）
 
 | 技能 | 职责 |
 |---|---|
 | `answer-me-with-html` | 把回答做成单页可视化 HTML 讲解或讲解视频 |
 | `md2html` | 长篇 Markdown 转为带 Mermaid、目录与代码高亮的单页 HTML |
+| `google-tech-writing` | Google 技术写作课程规则库：写、审、润色技术文档时逐条对照用词、语态、句子、列表、段落、文档组织等规则 |
 | `slidev` | 面向开发者的 Slidev 幻灯片 |
 | `guizang-ppt-skill` | 横向翻页单文件 HTML 幻灯片，杂志风与瑞士风两种风格 |
 
