@@ -1,3 +1,30 @@
 [submodule "show-me-you-want-skill"]
-	path = show-me-you-want-skill
+	path = .vendor/show-me-you-want-skill
 	url = https://github.com/nishuzumi/show-me-you-want-skill.git
+[submodule ".vendor/agent-browser"]
+	path = .vendor/agent-browser
+	url = https://github.com/vercel-labs/agent-browser.git
+[submodule ".vendor/mcollina-skills"]
+	path = .vendor/mcollina-skills
+	url = https://github.com/mcollina/skills.git
+[submodule ".vendor/modern-web-guidance"]
+	path = .vendor/modern-web-guidance
+	url = https://github.com/GoogleChrome/modern-web-guidance.git
+[submodule ".vendor/answer-me-with-html"]
+	path = .vendor/answer-me-with-html
+	url = https://github.com/QingYunA/answer-me-with-html.git
+[submodule ".vendor/slidev"]
+	path = .vendor/slidev
+	url = https://github.com/slidevjs/slidev.git
+[submodule ".vendor/guizang-ppt-skill"]
+	path = .vendor/guizang-ppt-skill
+	url = https://github.com/op7418/guizang-ppt-skill.git
+[submodule ".vendor/vercel-agent-skills"]
+	path = .vendor/vercel-agent-skills
+	url = https://github.com/vercel-labs/agent-skills.git
+[submodule ".vendor/md2html"]
+	path = .vendor/md2html
+	url = https://github.com/haidang1810/md2html.git
+[submodule ".vendor/taste-skill"]
+	path = .vendor/taste-skill
+	url = https://github.com/Leonxlnx/taste-skill.git
