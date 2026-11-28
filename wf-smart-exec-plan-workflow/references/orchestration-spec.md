@@ -28,7 +28,6 @@ export const meta = {
     { title: 'Commit', detail: '...' },
     { title: 'StageRev', detail: '...' },
     { title: 'Verify', detail: '...' },
-    { title: 'Merge', detail: '...' },
   ],
 }
 ```
@@ -36,7 +35,7 @@ export const meta = {
 硬性要求：
 
 - `meta` 是纯字面量：不能出现变量、函数调用、对象展开、模板字符串插值
-- `phases` 十一项固定，标题与 `phase` 字段完全一致，不增不减
+- `phases` 十项固定，标题与 `phase` 字段完全一致，不增不减
 - `Phase` 名称按此顺序出现，最终审查复用 `StageRev` phase，不新增 `FinalReview`
 
 ## 3. Phase 契约
@@ -53,9 +52,8 @@ export const meta = {
 | 8 | Commit | Task 提交信息、审查结论；需求索引执行状态 | `COMMIT_SCHEMA` | 是：`git add`、`git commit`、`git commit --amend` |
 | 9 | StageRev | STAGE_BASE_SHA..HEAD、设计、计划、Stage 验证结果；最终审查另有最终验证结果、审查轮次、上一轮阻断项 | `STAGE_REVIEW_SCHEMA`、`FINAL_SCHEMA` | 否 |
 | 10 | Verify | 计划中的真实验证命令 | `VERIFY_SCHEMA` | 否 |
-| 11 | Merge | 基线分支期望 HEAD、开发分支 | `MERGE_SCHEMA` | 是：`git switch`、`git merge` |
 
-`mergeEnabled=false` 时跳过 Merge phase，`devBranch` 与 `baseBranch` 同名时必须设为 `false`，否则脚本在基线检查前停止。Stage 状态 amend 在 Commit phase 执行，与是否合并无关。
+Stage 状态 amend 在 Commit phase 执行。workflow 不执行合并，也不压缩 commit；两者由调用方在脚本结束后按 SKILL 第 7 节处理。
 
 TestDesign、TestReview 与 Implement 由三个独立代理完成：
 
@@ -88,7 +86,7 @@ TestDesign、TestReview 与 Implement 由三个独立代理完成：
 
 修复轮默认由 Claude 子代理完成：ImplFix 不派发外部模型，即使首次实现由外部实现者完成。
 
-派发产生的提示文件与结果文件写在 `CFG.dispatchDir`（默认 `tmp/dispatch`，沿用 wf-model-dispatch 约定），与 `.claude/` 一样不入库：所有干净检查（preflight、Scout、提交、状态 amend、合并）与 Task 审查都豁免这两个目录，提示中共用 `LOCAL_FILES_NOTE`，Scout 与 preflight 的结果在脚本中再按目录前缀过滤一次。判断干净时必须用 `git status --short --untracked-files=all` 并列出完整路径：默认输出会把未跟踪的整个 `tmp/` 折叠成 `?? tmp/`，无法按目录前缀豁免；不得改为豁免整个 `tmp/`。
+派发产生的提示文件与结果文件写在 `CFG.dispatchDir`（默认 `tmp/dispatch`，沿用 wf-model-dispatch 约定），与 `.claude/` 一样不入库：所有干净检查（preflight、Scout、提交、状态 amend）与 Task 审查都豁免这两个目录，提示中共用 `LOCAL_FILES_NOTE`，Scout 与 preflight 的结果在脚本中再按目录前缀过滤一次。判断干净时必须用 `git status --short --untracked-files=all` 并列出完整路径：默认输出会把未跟踪的整个 `tmp/` 折叠成 `?? tmp/`，无法按目录前缀豁免；不得改为豁免整个 `tmp/`。
 
 ## 4. 串行约束
 
@@ -147,7 +145,7 @@ Stage 审查循环：
 
 最终验证与最终审查循环：
 
-- 只在配置中最后一个 Stage 执行，且 Stage 审查通过之后、状态 amend 与合并之前；通过 `args.stages` 只跑前几个 Stage 时不执行
+- 只在配置中最后一个 Stage 执行，且 Stage 审查通过之后、状态 amend 之前；通过 `args.stages` 只跑前几个 Stage 时不执行
 - 最终验证是硬门槛：失败时把失败明细作为修复 Task 追加到最后一个 Stage 计划，走完整 Task 循环
 - 每轮收尾修复提交后执行收尾复审（`stageReviewPrompt` 的 `finalState=true`）：此时已是最终状态，不再有“归属后续 Stage”的豁免；复审 `NEEDS_CHANGES` 时按其 `fixTasks` 继续修复
 - 复审通过后回到最终验证；最终审查只在最终验证通过后执行
@@ -157,10 +155,10 @@ Stage 审查循环：
 
 - 由独立审查者执行：该调用的 Claude 子代理按 wf-model-dispatch“挑选模型”“独立审查者”两节挑选与自身模型（继承主 agent）不同厂商的模型，以 `read` 模式调用 `CFG.dispatchScript`，再把结果整理为 `FINAL_SCHEMA`。提示文件须原文粘贴 wf-model-dispatch 中阻断与建议的定义，模板不复制规则正文
 - 发现分阻断与建议两级，定义以 wf-model-dispatch“独立审查者”一节为准。子代理逐项核实外部模型提出的阻断项，核实不成立的转入 `suggestions` 并写明理由，不自行新增阻断项
-- 是否通过只看 `blockers`：为空即通过，`suggestions` 写入报告，不阻止合并；`verdict` 与 `blockers` 不一致时以 `blockers` 为准
+- 是否通过只看 `blockers`：为空即通过，`suggestions` 写入报告，不阻止后续合并；`verdict` 与 `blockers` 不一致时以 `blockers` 为准
 - 轮次上限为 `finalReviewRounds`（默认 2），与 `finalRepairs` 分开计。第一轮有阻断项时，按 `fixTasks` 为阻断项追加修复 Task，走完整 Task 循环、收尾复审与最终验证后进行第二轮；最终审查触发的这次修复不计入 `finalRepairs`，其后的收尾复审修复与验证失败修复照常计入
 - 第二轮只核对上一轮阻断项的修复和 `第一轮 HEAD..当前 HEAD` 范围内的改动，不重新审查未改动的部分；脚本读不到真实 HEAD SHA 时停止，因为无法限定第二轮范围
-- 第二轮后仍有阻断项时停止修复：写入 `blocked`（附剩余阻断项及触发条件），不执行最后一个 Stage 的状态 amend 与合并，交用户决定
+- 第二轮后仍有阻断项时停止修复：写入 `blocked`（附剩余阻断项及触发条件），不执行最后一个 Stage 的状态 amend，不进入后续压缩与合并，交用户决定
 - 派发失败（换模型两次仍失败）时由该子代理自己审查，即回退为 Claude 子代理审查，`dispatch.fallback=true` 并在 `note` 中注明失败模型与错误摘要；每轮的派发记录写入 `report.dispatches`
 - Task 级（测试审查、规格与质量审查）与 Stage 级审查保持原有分级与 `reviewRounds` / `stageRepairs`，两级分类与两轮上限只用于最终审查
 
@@ -171,7 +169,7 @@ Task commit：
 1. 勾选计划进度清单中该 Task 的 `- [ ]` 为 `- [x]`，只改这一行
 2. `git status --short --untracked-files=all` 确认只包含本 Task 的代码、测试与计划进度；`.claude/` 与 `CFG.dispatchDir` 下的本地文件不算脏、不得 `git add`
 3. 按文件列表逐个 `git add`，禁止 `git add -A` 与 `git add .`
-4. 使用计划中的提交信息，正文末尾追加 `Co-Authored-By` trailer
+4. 使用计划中的提交信息，正文末尾不追加任何自动署名
 5. 提交后确认工作区干净并返回 SHA
 
 Stage 状态更新：
@@ -181,13 +179,7 @@ Stage 状态更新：
 3. `git commit --amend --no-edit` 合入本 Stage 最后一个 Task commit
 4. 该更新不形成独立 commit
 
-合并：
-
-- 切到 `x`，确认 HEAD 等于记录的期望值
-- `git merge --no-ff <y>`
-- 合并信息使用 `merge: 完成 <功能> Stage N` 加中文正文
-- 冲突时 `git merge --abort`，切回 `y`，报告冲突文件与两个 SHA，停止
-- 合并后切回 `y` 继续下一 Stage，`y` 不需要合并刚产生的 merge commit
+脚本在最后一个 Stage 的状态 amend 后返回，不执行压缩，也不执行合并。workflow 返回后，调用方按 SKILL 第 7 节统计每个 Stage 的 commit 数；超过 15 个的 Stage 展示 git-smart-squash dry-run 并取得用户同意后压缩，再按 Stage 依次以 `--no-ff` 合并回基线分支。
 
 ## 7. 停止条件与上报
 
@@ -205,17 +197,16 @@ Stage 状态更新：
 | 测试或实现缺证据 | 缺失的红阶段、测试文件或绿阶段 |
 | 收尾修复超限（`finalRepairs`，只计最终验证失败与收尾复审） | 超限的修复来源、最后一轮问题；验证失败时附命令、输出片段、失败项 |
 | Stage 审查未通过 | 未解决的设计覆盖或集成问题 |
-| 最终审查 `finalReviewRounds` 轮后仍有阻断项 | 剩余阻断项的位置、问题、触发条件、发生过程（`blocked.blockers`）与 `FINAL_SCHEMA` 全部字段；最后一个 Stage 未 amend、未合并，交用户决定 |
+| 最终审查 `finalReviewRounds` 轮后仍有阻断项 | 剩余阻断项的位置、问题、触发条件、发生过程（`blocked.blockers`）与 `FINAL_SCHEMA` 全部字段；最后一个 Stage 未 amend、未进入后续压缩与合并，交用户决定 |
 | 最终审查无返回，或读不到审查用的 HEAD SHA | 轮次与原因 |
-| 合并冲突 | 冲突文件、`x` 与 `y` 的 SHA |
-| 基线 HEAD 变化 | 期望 SHA 与实际 SHA |
+| 提交后工作区不干净，或暂存范围包含无关文件 | 具体文件列表 |
 
 返回对象固定包含：
 
 ```js
 {
   implementationBaseSha,
-  stages: [{ stage, title, stageBaseSha, tasks: [{ id, sha, concerns, executor, dispatch }], commitShas, stageReview, verify, statusSha, merge }],
+  stages: [{ stage, title, stageBaseSha, tasks: [{ id, sha, concerns, executor, dispatch }], commitShas, stageReview, verify, statusSha }],
   blocked: { stage, task?, reason, dirtyFiles?, blockers? } | null,
   finalVerify,
   finalReview, // 最后一轮最终审查，suggestions 为未处理的建议项
@@ -241,7 +232,6 @@ Stage 状态更新：
 | `STAGE_REVIEW_SCHEMA` | `verdict`、`coverage`、`integration`、`issues`、`fixTasks` |
 | `VERIFY_SCHEMA` | `passed`、`command`、`summary`、`failures` |
 | `FINAL_SCHEMA` | `verdict`、`round`、`requirementStatus`、`integrationStatus`、`architectureStatus`、`verificationStatus`、`previousBlockersCheck`、`blockers[]`（`location`、`problem`、`trigger`、`process`）、`suggestions`、`fixTasks`（只针对阻断项）、`dispatch` |
-| `MERGE_SCHEMA` | `merged`、`conflict`、`conflictFiles`、`baseHeadBefore`、`baseHeadAfter`、`mergeSha`、`devHead`、`cleanAfter` |
 
 所有子代理都通过 `call(kind, prompt, opts)` 发起，由 `CALL_PHASE` 决定 phase、由 `CFG.efforts` 决定 effort，脚本中不直接调用 `agent()`。每个调用必须传入对应 schema；没有 schema 的调用只允许用于返回短文本的只读步骤（读取 SHA、追加修复 Task 的标题列表）。
 
@@ -267,7 +257,6 @@ Stage 状态更新：
 | StageRev | `stageReview`、`finalReview` | xhigh |
 | StageRev | `append` | medium（calls 覆盖） |
 | Verify | `verify` | low |
-| Merge | `merge` | low |
 
 `readSha` 在收尾时以 Verify phase 展示，effort 仍按其调用类型取值。
 
@@ -291,7 +280,6 @@ label 统一为 `{前缀}: S{stage} T{group}-{task} #{n}`，由 `taskTag` 与 `n
 | Commit | `Commit` | `Commit: S2 T3-2`、`Commit: S2`（Stage 状态 amend） |
 | StageRev | `StageRev` | `StageRev: S2`、`StageRev: S2 #1`、`StageRev: S2 append #1`、`StageRev: S2 final #1`（收尾复审，三类收尾修复连续编号）、`StageRev: final`、`StageRev: final #1`（最终审查第二轮） |
 | Verify | `Verify` | `Verify: S2`、`Verify: S2 #1`、`Verify: final #1` |
-| Merge | `Merge` | `Merge: S2` |
 
 ## 10. 恢复与重跑
 
@@ -306,22 +294,22 @@ label 统一为 `{前缀}: S{stage} T{group}-{task} #{n}`，由 `taskTag` 与 `n
 1. 用 `git status --short` 与 `git diff` 列出残留改动，对照 `blocked.task` 与计划确认属于哪个 Task；外部实现者 Task 中断时，同时检查外部进程是否已结束，再读取 `CFG.dispatchDir` 下对应的结果文件
 2. 把残留文件、所属 Task、是否已有红阶段或绿阶段证据报告给用户
 3. 由用户决定：保留改动并手动完成该 Task 的提交后重跑，或由用户自行丢弃改动后重跑；不得自动执行 `git stash`、`git reset`、`git clean`、`git restore`
-4. 中断发生在 Stage 状态 amend 或合并阶段时，先确认 `y` 的 HEAD、`x` 的 HEAD 与索引执行状态，再决定从哪个 Stage 重跑
+4. 中断发生在 Stage 状态 amend 后时，先确认 `y` 的 HEAD 与索引执行状态，再决定从哪个 Stage 重跑
 
 ## 11. 生成前自查
 
 生成脚本后逐项确认：
 
-1. `meta` 是纯字面量，phases 十一项且顺序正确
+1. `meta` 是纯字面量，phases 十项且顺序正确
 2. `CFG` 中的路径、分支、验证命令都来自实际文件，没有占位符残留
 3. `CALL_PHASE` 中的 phase 值都在 `meta.phases` 中存在，除 `call` 内部外没有直接调用 `agent()`
 4. `parallel` 只出现在 ImplReview phase 的规格与质量审查，没有 `pipeline` / `isolation`
 5. 每个审查循环都有轮次上限与超限返回值；TestReview 通过才进入 Implement（`NOT_APPLICABLE` 也要经过 TestReview），ImplReview 循环两个审查都通过才返回成功，minor 不触发修复
 6. 每条停止路径都写入 `blocked` 并 `break`
-7. Git 写操作只出现在 `Commit` 与 `Merge` phase 的提示中
+7. Git 写操作只出现在 `Commit` phase 的提示中，脚本内没有合并或压缩
 8. 测试编写者、测试审查者、实现者与审查者的提示包含禁止 Git 写操作的约束；测试编写者与测试修复者禁止改生产代码，实现者禁止删改测试；外部派发提示同样写明 Git 限制与不得改测试
 9. 测试编写、测试审查与测试修复的提示都包含 `TEST_POLICY`，内容与 wf-test-driven-development 技能的“测试取舍”一致
-10. 最终验证与最终审查只在配置的最后一个 Stage 执行，位于状态 amend 与合并之前，验证通过后才审查；收尾修复后先复审再重新验证；最终验证失败与收尾复审共享 `finalRepairs`，最终审查轮次由 `finalReviewRounds` 单独限制，第二轮后仍有阻断项时停止且不合并
+10. 最终验证与最终审查只在配置的最后一个 Stage 执行，位于状态 amend 之前，验证通过后才审查；收尾修复后先复审再重新验证；最终验证失败与收尾复审共享 `finalRepairs`，最终审查轮次由 `finalReviewRounds` 单独限制，第二轮后仍有阻断项时停止，不进入后续压缩与合并
 11. Stage 验证失败不直接停止，只作为 Stage 审查的输入
 12. 脚本没有使用 `Date.now()`、`Math.random()` 或其它不可恢复的调用
 13. `CFG.efforts` 的键都是 `meta.phases` 中的 phase 或 `CALL_PHASE` 中的调用类型，没有配置 `model`

@@ -177,7 +177,7 @@ git diff --stat
 - 继续执行：交给剩余工作对应的技能，例如计划执行类交给 wf-smart-exec-plan 或 wf-executing-plans，排查类交给 wf-systematic-debugging。
 - 上一次得出的判断需要用户批准或推翻、或笔记中留有需要用户决定的事项时，先用结构化提问工具（Claude Code 中为 AskUserQuestion）问清。
 
-中断的是 wf-smart-exec-plan-workflow 的执行时，优先使用该技能自身的中断恢复方式（第 8 节的 `resumeFromRunId` 与残留改动处理），本技能只用于补足笔记和会话记录中的上下文。
+中断的是 wf-smart-exec-plan-workflow 的执行时，优先使用该技能自身的中断恢复方式（第 9 节的 `resumeFromRunId` 与残留改动处理），本技能只用于补足笔记和会话记录中的上下文。
 
 ### 5. 续作时的回复
 

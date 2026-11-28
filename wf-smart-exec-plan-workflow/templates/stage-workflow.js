@@ -13,7 +13,6 @@ export const meta = {
     { title: 'Commit', detail: '更新计划进度并提交当前 Task，Stage 状态 amend' },
     { title: 'StageRev', detail: 'Stage 整体审查与独立审查者最终审查，必要时追加修复 Task' },
     { title: 'Verify', detail: 'Stage 记录性验证与最终全量验证' },
-    { title: 'Merge', detail: '按配置 --no-ff 合并回基线分支' },
   ],
 }
 
@@ -22,7 +21,7 @@ export const meta = {
 //
 // 占位符清单：
 //   <WORKFLOW_NAME> <WORKFLOW_DESCRIPTION> <WHEN_TO_USE>
-//   <REPO> <INDEX> <CONTEXT> <FULL_VERIFY> <DEV_BRANCH> <BASE_BRANCH>
+//   <REPO> <INDEX> <CONTEXT> <FULL_VERIFY> <DEV_BRANCH>
 //   plans / designs 按 Stage 编号补全；没有索引或术语表时置为空字符串，没有设计文件时置为 null
 //   dispatchScript / dispatchSkill / dispatchDir 有默认值，wf-model-dispatch 位置不同时改为实际绝对路径
 
@@ -32,9 +31,6 @@ const CFG = {
   context: '<CONTEXT>',
   fullVerify: '<FULL_VERIFY>',
   devBranch: '<DEV_BRANCH>',
-  baseBranch: '<BASE_BRANCH>',
-  // 开发分支与基线分支同名时无法合并，必须显式置为 false，preflight 会拦截这种配置。
-  mergeEnabled: true,
   stages: [1],
   plans: {
     1: '<PLAN_1>',
@@ -69,7 +65,6 @@ const CFG = {
       Commit: 'low',
       StageRev: 'xhigh',
       Verify: 'low',
-      Merge: 'low',
     },
     calls: {
       scout: 'medium',
@@ -96,7 +91,6 @@ const CALL_PHASE = {
   finalReview: 'StageRev',
   append: 'StageRev',
   verify: 'Verify',
-  merge: 'Merge',
 }
 
 // 所有子代理都经由 call 发起，phase 由调用类型决定，避免 phase 与 effort 各写一遍出现不一致。
@@ -124,7 +118,7 @@ const designLine = (stage) =>
   designPath(stage) ? `- Stage ${stage} 设计：${designPath(stage)}` : `- Stage ${stage} 设计：未提供设计文件，以计划与需求索引为准`
 
 const GIT_BAN =
-  '禁止执行任何 Git 写操作：git add、git commit、git amend、git switch、git checkout、git merge、git rebase、git reset、git stash、git clean、git restore。只允许只读命令（git status、git diff、git log、git rev-parse、git show）。提交与分支操作由独立步骤完成。'
+  '禁止执行任何 Git 写操作：git add、git commit、git amend、git switch、git checkout、git merge、git rebase、git reset、git stash、git clean、git restore。只允许只读命令（git status、git diff、git log、git rev-parse、git show）。提交由独立步骤完成。'
 
 const GIT_RULES = '仓库约定：bash 命令不要用 && 串联多条命令；Python 用 uv；前端包管理用 pnpm；禁止 emoji；不写计划外的总结文档。'
 
@@ -399,22 +393,6 @@ const FINAL_SCHEMA = {
 // 阻断项是对象，追加修复 Task、复审输入与停止原因都按字符串拼接，统一在这里序列化。
 const blockerText = (b) => `${b.location}：${b.problem}（触发条件：${b.trigger}；发生过程：${b.process}）`
 
-const MERGE_SCHEMA = {
-  type: 'object',
-  properties: {
-    merged: { type: 'boolean' },
-    conflict: { type: 'boolean' },
-    conflictFiles: { type: 'array', items: { type: 'string' } },
-    baseHeadBefore: { type: 'string' },
-    baseHeadAfter: { type: 'string' },
-    mergeSha: { type: 'string' },
-    devHead: { type: 'string' },
-    cleanAfter: { type: 'boolean' },
-    error: { type: 'string' },
-  },
-  required: ['merged', 'conflict', 'conflictFiles', 'baseHeadBefore', 'baseHeadAfter', 'devHead', 'cleanAfter'],
-}
-
 const preflightPrompt = () => `你在执行 wf-smart-exec-plan-workflow 的基线检查。仓库 ${CFG.repo}，工作目录即仓库根。
 
 执行：
@@ -436,7 +414,7 @@ const scoutPrompt = (stage) => `你是 wf-smart-exec-plan-workflow 的执行侦�
 任务：读取 Stage ${stage} 的实现计划，产出当前仍未完成的 Task 列表。
 
 必须读取：
-- ${planPath(stage)}（实现计划，含 Task Group 提交信息表与进度清单）
+- ${planPath(stage)}（实现计划，含进度清单与各 Task 的提交信息）
 ${designLine(stage)}
 ${CFG.index ? `- ${CFG.index}（需求索引中 Stage ${stage} 的目标与成功标准）` : ''}
 ${contextLine}
@@ -445,7 +423,7 @@ ${contextLine}
 1. 执行 git rev-parse HEAD 得到当前 HEAD；执行 git status --short --untracked-files=all 判断工作区是否干净，并在 dirtyFiles 列出脏文件。${LOCAL_FILES_NOTE}
 2. 按进度清单顺序找出所有 \`- [ ]\` 未完成 Task，一个也不遗漏。
 3. 对每个未完成 Task，从计划正文复制完整 Task 正文（依赖、执行者、文件、外部派发说明、提交信息、全部 Step），不要摘要，不要补充计划里没有的行号或细节。
-4. commitMessage 取该 Task 的“提交信息”代码段内容；与 Group 提交信息表冲突时以 Task 自身为准，并在 body 末尾追加一行说明实际采用哪条。
+4. commitMessage 取该 Task 的“提交信息”代码段内容；缺失时留空，由 Commit 步骤停止并上报。
 5. files 列出该 Task 允许修改的文件（修改、新增、测试）。
 6. executor 取该 Task 正文中以 \`**执行者：**\`（加粗、全角冒号）开头的那一行冒号后的值，只能是“${EXECUTOR_DEFAULT}”或“${EXECUTOR_EXTERNAL}”。必须连同 \`**\` 与全角冒号整体匹配：计划头部的 \`> **执行者须知：**\` 不是该字段。Task 没有该行、或取值不是这两者之一时，executor 写“${EXECUTOR_DEFAULT}”，并在 body 末尾追加一行说明原值。
 7. dispatchNotes：executor 为“${EXECUTOR_EXTERNAL}”时，原样复制 \`**外部派发说明：**\` 块下的全部列表项（接口签名、验收标准、测试命令、允许修改的文件、同类位置、可复用）；块缺失时写空字符串。其余 Task 写空字符串。
@@ -770,7 +748,7 @@ const commitPrompt = ({ stage, task, allowPlanAppend }) => `你负责提交 ${ta
 1. 读取 ${planPath(stage)}，把进度清单中 “${task.id}” 对应的 \`- [ ]\` 改为 \`- [x]\`，只改这一行。${allowPlanAppend ? '计划末尾已追加的修复 Task 小节一并保留，不要删除。' : ''}
 2. git status --short，确认待提交内容只包含本 Task 的代码、测试与计划进度更新；出现无关文件时不要提交，返回 committed=false 并说明。${LOCAL_FILES_NOTE}
 3. git add 只添加这些文件与 ${planPath(stage)}（不要 git add -A，不要 git add .）。
-4. 使用下面提交信息提交，标题与正文之间空一行，正文末尾追加 trailer 行 \`Co-Authored-By: Claude <noreply@anthropic.com>\`：
+4. 使用下面提交信息提交，标题与正文之间空一行：
 
 标题：${task.commitMessage.split('\n')[0]}
 ${task.commitMessage.split('\n').slice(1).join('\n') || '（按计划补充中文正文，说明本 Task 的行为变化）'}
@@ -914,28 +892,6 @@ ${GIT_BAN}
 
 不要修改仓库中的文件（${CFG.dispatchDir}/ 下的提示与结果文件除外）。输出严格符合 schema。`
 }
-
-const mergePrompt = ({ stage, expectedBaseSha }) => `你在执行 Stage ${stage} 的分支合并。仓库 ${CFG.repo}。
-
-设原分支 x=${CFG.baseBranch}，开发分支 y=${CFG.devBranch}。
-
-## 步骤
-
-1. 执行 git switch ${CFG.baseBranch}
-2. 执行 git rev-parse HEAD，确认等于 ${expectedBaseSha}。不一致时不要合并，返回 merged=false 并在 error 中说明两个 SHA。
-3. 执行 git merge --no-ff ${CFG.devBranch}，合并信息：
-
-merge: 完成 Stage ${stage}
-
-集成 Stage ${stage} 的全部 Task、测试及进度记录。
-
-4. 出现冲突时执行 git merge --abort，返回 conflict=true 并列出冲突文件，不要自行选择冲突内容。
-5. 合并成功后记录 merge commit SHA，执行 git switch ${CFG.devBranch} 回到开发分支。
-6. 执行 git status --short 确认工作区干净。${LOCAL_FILES_NOTE}
-
-${GIT_RULES}
-
-不要修改任何文件，不要 push，不要删除分支。输出严格符合 schema。`
 
 
 // 复审时附上上一轮问题：先逐条核对是否解决，再看修复是否引入新问题；
@@ -1113,6 +1069,8 @@ async function implementOneTask(stage, task, allowPlanAppend) {
   const review = await runReviewLoop(task, stage, baseSha, impl, tests)
   if (!review.ok) return { ok: false, reason: review.reason }
 
+  if (!String(task.commitMessage || '').trim()) return { ok: false, reason: `${task.id} 缺少提交信息，计划需要补齐` }
+
   const commit = await call('commit', commitPrompt({ stage, task, allowPlanAppend }), {
     label: `Commit: ${taskTag(stage, task)}`,
     schema: COMMIT_SCHEMA,
@@ -1172,7 +1130,6 @@ const stageList = (args && Array.isArray(args.stages) && args.stages.length ? ar
 const report = {
   implementationBaseSha: null,
   devBranch: CFG.devBranch,
-  baseBranch: CFG.baseBranch,
   stages: [],
   blocked: null,
   finalVerify: null,
@@ -1181,17 +1138,12 @@ const report = {
   dispatches: [],
 }
 
-const mergeEnabled = CFG.mergeEnabled && stageList.length > 0
 // 最终验证与最终审查只在配置里的最后一个 Stage 执行；通过 args 只跑前几个 Stage 时不触发。
 const lastConfiguredStage = CFG.stages.slice().sort((a, b) => a - b)[CFG.stages.length - 1]
 
 const unknownStages = stageList.filter((stage) => !planPath(stage))
 if (unknownStages.length) {
   fail({ stage: 'preflight', reason: `Stage ${unknownStages.join('、')} 没有对应计划文件` })
-  return report
-}
-if (mergeEnabled && CFG.devBranch === CFG.baseBranch) {
-  fail({ stage: 'preflight', reason: `devBranch 与 baseBranch 同为 ${CFG.devBranch}，无法执行 Stage 合并，请修正 CFG 后重跑` })
   return report
 }
 
@@ -1214,16 +1166,6 @@ if (!preflight.clean && (preflightDirty.length || !preflight.dirtyFiles.length))
 report.implementationBaseSha = preflight.headSha
 log(`IMPLEMENTATION_BASE_SHA=${preflight.headSha}`)
 
-let expectedBaseSha = ''
-if (mergeEnabled) {
-  const baseHead = await call('readSha', readShaPrompt(CFG.baseBranch), { label: 'Scout: base HEAD' })
-  expectedBaseSha = baseHead ? baseHead.trim() : ''
-  if (!expectedBaseSha) {
-    fail({ stage: 'preflight', reason: `无法读取基线分支 ${CFG.baseBranch} 的 HEAD` })
-    return report
-  }
-}
-
 for (const stage of stageList) {
   const stageReport = {
     stage,
@@ -1234,7 +1176,6 @@ for (const stage of stageList) {
     stageReview: null,
     verify: null,
     statusSha: null,
-    merge: null,
   }
   // 先登记再执行，任何 break 路径都不需要再补 push，报告里每个 Stage 只出现一次。
   report.stages.push(stageReport)
@@ -1414,33 +1355,6 @@ for (const stage of stageList) {
     }
     stageReport.statusSha = statusCommit.sha
     log(`Stage ${stage} 执行状态已 amend 进 ${statusCommit.sha.slice(0, 8)}`)
-  }
-
-  // ---- Merge：按配置 --no-ff 合并回基线分支 ----
-  if (mergeEnabled) {
-    const merge = await call('merge', mergePrompt({ stage, expectedBaseSha }), {
-      label: `Merge: S${stage}`,
-      schema: MERGE_SCHEMA,
-    })
-    stageReport.merge = merge
-    if (!merge) {
-      fail({ stage, reason: `Stage ${stage} 合并无返回` })
-      break
-    }
-    if (merge.conflict) {
-      fail({ stage, reason: `Stage ${stage} 合并冲突：${(merge.conflictFiles || []).join('、')}；x=${merge.baseHeadBefore}，y=${merge.devHead}` })
-      break
-    }
-    if (!merge.merged) {
-      fail({ stage, reason: `Stage ${stage} 合并失败：${merge.error || '基线 HEAD 已变化'}` })
-      break
-    }
-    if (!merge.cleanAfter) {
-      fail({ stage, reason: `Stage ${stage} 合并后工作区不干净` })
-      break
-    }
-    expectedBaseSha = merge.baseHeadAfter
-    log(`Stage ${stage} 已 --no-ff 合并到 ${CFG.baseBranch}：${(merge.mergeSha || '').slice(0, 8)}`)
   }
 }
 

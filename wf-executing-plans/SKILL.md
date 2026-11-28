@@ -136,8 +136,9 @@ Task 完成时只要求计划规定的局部验证通过。不得为了让中间
 
 当前 Stage 所有 Task 提交后，交给 wf-subagent-driven-development 执行 Stage 审查。Stage 审查通过后由 wf-smart-exec-plan：
 
+- 单个 Stage 的 Task commit 超过 15 个时，先经用户同意，再把本 Stage 的 commit 压缩为一个
 - 更新 wf-brainstorming 中的执行状态
-- 将状态更新合入该 Stage 最后一个 Task commit
+- 将状态更新合入该 Stage 的最后一个 commit
 - 使用 `--no-ff` 合并到原分支
 - 切回开发分支继续下一 Stage
 

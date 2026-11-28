@@ -1,10 +1,28 @@
 # Skills 技能总览
 
-本文档介绍 `/Users/dawnmoon/.agents/skills` 下的 45 个技能。`~/.claude/skills` 中的条目都是指向本目录的符号链接，修改技能时只改本目录下的源文件。
+本文档介绍 `/Users/dawnmoon/.agents/skills` 下的 48 个技能。`~/.claude/skills` 中的条目都是指向本目录的符号链接，修改技能时只改本目录下的源文件。
 
 来自外部仓库、与上游一致的技能以 git submodule 形式放在 `.vendor/<仓库名>/`，顶层保留同名符号链接指向其中的技能目录：agent-browser、answer-me-with-html、design-taste-frontend、guizang-ppt-skill、md2html、modern-web-guidance、node-best-practices、react-best-practices、slidev、smyw。`.vendor` 以点开头，pi 递归查找技能时会跳过它，只通过顶层链接加载选定的技能。新设备克隆本仓库后运行 `git submodule update --init` 取回这些目录；更新某个上游时在 `.vendor/<仓库名>` 中切换到新提交，再在本仓库提交新的版本号。
 
-## 一、研发流程（13 个 wf-* 与 arena，共 14 个）
+## 一、研发流程（dev-flow、13 个 wf-* 与 arena，共 15 个）
+
+### 统一入口 dev-flow
+
+输入 `/dev-flow` 后，先用一轮澄清对齐目标并判断改动大小，再按大小进入两条流程之一。dev-flow 只由用户显式调用。
+
+```text
+需求澄清：goal-restate，按需加 reframe、sharpen，一轮确认，判断大小
+├─ 小改动：只涉及一个模块，不改数据结构与对外接口，不加依赖，一两个 commit 完成
+│   blast-radius 动手前模式 → 讨论实现方式 → smyw 预览（可选）
+│   → 在当前分支实现 → 子代理审查 → 决策简报：提交与推送
+└─ 大改动：
+    wf-brainstorming → wf-grill-with-docs → wf-writing-plans
+    → 决策简报：开发分支、执行方式、Git 操作授权
+    → wf-smart-exec-plan 或 wf-smart-exec-plan-workflow
+    → branch-brief → 决策简报：推送与分支处理
+```
+
+决策简报用 ketchup 的决策简报模式撰写：本次修改的功能、设计要点、每个待批准的决定及推荐、理由、可能出的问题，以及批准后要执行的具体操作；设计复杂时用 answer-me-with-html 附一页图示。流程产出的全部文字遵循 google-tech-writing 中与语言无关的规则，中文以全局系统提示的语言风格为准。
 
 ### 主流程
 
@@ -69,8 +87,9 @@ wf-smart-exec-plan 设启动分支为 `x`，按实际开发内容创建分支 `y
 
 - 当前需求尚未提交的 brainstorming、grill、plan、CONTEXT 和 ADR 在 `y` 上形成一个文档 commit。
 - 每个 Task 在 `y` 上形成一个包含代码、测试和计划进度的 commit。
-- Stage 执行状态 amend 到该 Stage 最后一个 Task commit。
-- 每个 Stage 完成后使用 `--no-ff` 合并到 `x`。
+- 单个 Stage 的 Task commit 超过 15 个时，先向用户展示 git-smart-squash dry-run 并取得同意，再压缩为一个 commit。wf-smart-exec-plan 在合并该 Stage 前压缩；wf-smart-exec-plan-workflow 在脚本结束后按 Stage 处理。
+- Stage 执行状态 amend 到该 Stage 的最后一个 commit。
+- wf-smart-exec-plan 在每个 Stage 完成后以 `--no-ff` 合并到 `x`。wf-smart-exec-plan-workflow 的脚本不压缩、不合并；全部 Stage 与最终审查通过后，由调用方从最后一个 Stage 向前完成压缩，按最终 commit 数反推各 Stage 的边界，再依次以 `--no-ff` 合并到 `x`。
 - 最后一个 Stage 合并前执行完整验证和最终审查。
 - 全部完成后保留 `y`，不自动 push 或删除分支。
 - 执行过程中不使用 `git worktree`。
@@ -87,11 +106,12 @@ wf-smart-exec-plan 设启动分支为 `x`，按实际开发内容创建分支 `y
 
 | 技能 | 职责 |
 |---|---|
-| `wf-brainstorming` | 一次确认完整需求、方向和全部 Stage；大方案时取得独立方案并合并；能靠实验决定的分歧做原型对比 |
+| `dev-flow` | 统一入口：一轮澄清、判断大小，分流到小改动或大改动流程，每个决策点给出决策简报 |
+| `wf-brainstorming` | 一次确认完整需求、方向和全部 Stage；前置澄清已完成时走快速通道；大方案时取得独立方案并合并；能靠实验决定的分歧做原型对比 |
 | `wf-grill-with-docs` | 依次对质全部 Stage，设计最终系统状态，维护 CONTEXT 与 ADR；接口两种形状比选，自审并发、幂等与建模信号 |
 | `wf-writing-plans` | 依次生成全部 Stage 的实现计划，Task 写明执行者 |
 | `wf-smart-exec-plan` | 管理开发分支、Task commit 和 Stage `--no-ff` 合并 |
-| `wf-smart-exec-plan-workflow` | 把执行流程固化为 workflow 脚本，审查计划后由脚本连续执行全部 Stage |
+| `wf-smart-exec-plan-workflow` | 把执行流程固化为 workflow 脚本，审查计划后由脚本连续执行全部 Stage；脚本不压缩、不合并，结束后由调用方处理 |
 | `wf-executing-plans` | 解析计划并按 Stage、Task Group、Task、Step 推进 |
 | `wf-test-driven-development` | 决定哪些行为值得测试；红—绿—重构；两次改动检验；重构前锁定行为 |
 | `wf-subagent-driven-development` | 分派实现者，执行 Task、Stage 和最终审查；每轮修复派新的实现者 |
@@ -110,7 +130,7 @@ wf-smart-exec-plan 设启动分支为 `x`，按实际开发内容创建分支 `y
 |---|---|
 | `branch-brief` | 生成可交给他人的分支简报：diff 规模、按主题归类的更新、breaking change、迁移与配置变化、人工验证清单；可输出 40 行以内的 PR 描述 |
 | `branch-review` | 从目的完成度与代码质量两个视角判定分支；只有非作者的验证结果算通过证据；定义有条件合并，检查读者负担，判断标注实测、推断或猜测，集成检查用五级置信阶梯 |
-| `blast-radius` | 发布前找出改动在 diff 之外可能破坏的地方，证明改动安全所依赖的事实，停在第 1、2 级写“未证明” |
+| `blast-radius` | 找出改动在 diff 之外可能破坏的地方，分动手前与改动后两种模式；证明改动安全所依赖的事实，停在第 1、2 级写“未证明” |
 | `audit-and-grill` | 把文档声明拆成原子条目逐条对照实现，再由独立复核者尝试推翻结论 |
 
 ## 三、经验沉淀、性能与质量（4 个）
@@ -122,7 +142,7 @@ wf-smart-exec-plan 设启动分支为 `x`，按实际开发内容创建分支 `y
 | `benchmark-checklist` | 报告或依据性能数字行动前的七问检查与报告格式 |
 | `perf-investigation` | 性能问题排查与单一指标的迭代优化，冻结测量方式、一次只改一处 |
 
-## 四、需求、上下文与协作（5 个）
+## 四、需求、上下文与协作（7 个）
 
 | 技能 | 职责 |
 |---|---|
@@ -130,7 +150,9 @@ wf-smart-exec-plan 设启动分支为 `x`，按实际开发内容创建分支 `y
 | `reframe` | 用户说不清要做什么时，列出候选问题与专业术语，帮用户选定问题 |
 | `why` | 从提交、PR 讨论与后续改动中追溯代码当初为什么这样写 |
 | `session-handoff` | 会话之间暂停与续作：写续作笔记，接手时抽查继承来的完成声明 |
-| `goal-restate` | 用模型自己的话复述用户目标，暴露假设、歧义与成功标准；仅用户主动触发 |
+| `goal-restate` | 用模型自己的话复述用户目标，暴露假设、歧义与成功标准；用户触发或由 dev-flow 调用 |
+| `ketchup` | 进度补报与决策简报：列出每个待决事项的推荐、依据、可能的问题，以及批准后的操作 |
+| `bro` | 用户读不懂上一条回复时，改写成无行话的书面中文 |
 
 ## 五、语言与框架（3 个）
 
@@ -176,7 +198,7 @@ wf-smart-exec-plan 设启动分支为 `x`，按实际开发内容创建分支 `y
 | 来源 | 贡献 |
 |---|---|
 | [obra/superpowers](https://github.com/obra/superpowers) | brainstorming、writing-plans、executing-plans、subagent-driven-development、dispatching-parallel-agents、test-driven-development、code-review、systematic-debugging 的原始来源，经中文翻译、术语统一和结构重构后保留 |
-| [backnotprop/pstack](https://github.com/backnotprop/pstack)（MIT） | reflect、correct、benchmark-checklist、why、blast-radius、arena、sharpen、reframe、session-handoff、perf-investigation 的改编来源；原型对比、设计自审判据、调试前提检验、根因合法性判断、两次改动检验、重构锁定、并行分片与竞速、bot 评论核对、对抗审查等规则 |
+| [backnotprop/pstack](https://github.com/backnotprop/pstack)（MIT） | reflect、correct、benchmark-checklist、bro、ketchup、why、blast-radius、arena、sharpen、reframe、session-handoff、perf-investigation 的改编来源；原型对比、设计自审判据、调试前提检验、根因合法性判断、两次改动检验、重构锁定、并行分片与竞速、bot 评论核对、对抗审查等规则 |
 | [gsd-build/get-shit-done](https://github.com/gsd-build/get-shit-done) | 多 agent 协作系统的参考设计 |
 | [multica-ai/andrej-karpathy-skills](https://github.com/multica-ai/andrej-karpathy-skills) | prompt 工程与 agent 行为设计的实践参考 |
 

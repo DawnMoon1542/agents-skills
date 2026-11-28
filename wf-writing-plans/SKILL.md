@@ -1,6 +1,6 @@
 ---
 name: wf-writing-plans
-description: wf-grill-with-docs 完成全部 Stage 设计后使用——依次生成全部 Stage 的可执行计划，再统一交给 wf-smart-exec-plan
+description: wf-grill-with-docs 完成全部 Stage 设计后使用——依次生成全部 Stage 的可执行计划；由 dev-flow 调用时回到 dev-flow 确认开发分支与执行方式，单独使用时统一交给 wf-smart-exec-plan
 ---
 
 # 编写全部 Stage 实现计划
@@ -33,7 +33,7 @@ docs/plans/YYYY-MM-DD-<slug>-stage-N.md
 
 无显式 Stage 时仍使用 Stage 1 文件名。
 
-每完成一个计划，更新 wf-brainstorming 索引中的计划状态和计划文件。全部计划完成后统一调用 wf-smart-exec-plan。
+每完成一个计划，更新 wf-brainstorming 索引中的计划状态和计划文件。全部计划完成后按“全部计划完成条件”一节交接。
 
 ## 计划层级
 
@@ -148,7 +148,7 @@ Stage 完成后检查设计覆盖、Task 完成情况和 Stage 内集成，不�
 
 ### 最终验证
 
-最后一个 Stage 完成后，wf-smart-exec-plan 统一运行完整验证。每个计划头部应记录项目适用的完整命令，包括：
+最后一个 Stage 完成后，执行技能（wf-smart-exec-plan 或 wf-smart-exec-plan-workflow）统一运行完整验证。每个计划头部应记录项目适用的完整命令，包括：
 
 - 构建
 - 类型检查
@@ -165,7 +165,7 @@ Stage 完成后检查设计覆盖、Task 完成情况和 Stage 内集成，不�
 ```markdown
 # <功能名称> Stage N 实现计划
 
-> **执行者须知：** 使用 wf-smart-exec-plan 连续执行全部 Stage。本 Stage 不是独立部署版本。
+> **执行者须知：** 使用 wf-smart-exec-plan 或 wf-smart-exec-plan-workflow 连续执行全部 Stage。本 Stage 不是独立部署版本。
 
 **目标：** <本 Stage 在最终系统中完成的职责>
 
@@ -251,7 +251,7 @@ Stage 完成后检查设计覆盖、Task 完成情况和 Stage 内集成，不�
 <取舍类别>，改用 `<替代验证命令>` 验证。删除行为时列出要删除的旧测试：`exact/path/to/test`。
 ```
 
-计划不包含 Git 提交 Step。提交由 wf-smart-exec-plan 在审查通过并更新进度后执行。
+计划不包含 Git 提交 Step。提交由执行技能在审查通过并更新进度后执行。
 
 ## 文件规划
 
@@ -295,7 +295,7 @@ Stage 完成后检查设计覆盖、Task 完成情况和 Stage 内集成，不�
 
 ## 全部计划完成条件
 
-满足以下条件后调用 wf-smart-exec-plan：
+满足以下条件后交接：
 
 1. 每个 Stage 都有独立计划文件。
 2. 所有计划通过审查。
@@ -304,4 +304,7 @@ Stage 完成后检查设计覆盖、Task 完成情况和 Stage 内集成，不�
 5. 最终验证命令已确认。
 6. 不存在为了开发期间服务连续运行而增加的兼容 Task。
 
-交接内容包括 wf-brainstorming 索引和按顺序排列的全部计划文件，不再提供执行方式选择。随后调用 `$skill:wf-smart-exec-plan`。
+交接内容包括 wf-brainstorming 索引和按顺序排列的全部计划文件。交接对象由调用方决定：
+
+- 由 dev-flow 调用时，回到 dev-flow，由它与用户确认开发分支与执行方式；本技能不调用执行技能。
+- 单独使用时，不再提供执行方式选择，随后调用 `$skill:wf-smart-exec-plan`。

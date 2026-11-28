@@ -1276,7 +1276,7 @@
           </div>
           <div class="th-node down accent">
             <span class="dot"></span>
-            <div class="label"><span class="yr">04 · 执行</span><span class="name">wf-smart-exec-plan</span><span class="desc">或 -workflow 脚本；Stage 完成即 --no-ff 合并</span></div>
+            <div class="label"><span class="yr">04 · 执行</span><span class="name">wf-smart-exec-plan</span><span class="desc">或 -workflow 脚本；脚本跑完全部 Stage 后压缩并合并</span></div>
           </div>
           <div class="th-node up">
             <span class="dot"></span>
@@ -1409,11 +1409,11 @@
         <div class="col accent">
           <div class="col-tag" style="color:rgba(255,255,255,.62)"><span class="num" style="font-size:14px;color:var(--accent-bright);border-color:var(--accent-bright)">B</span>wf-smart-exec-plan-workflow</div>
           <div class="col-ttl" style="font-size:min(2.8vw,5vh);line-height:1.1;color:var(--accent-bright)">脚本编排全部 Stage</div>
-          <p class="col-desc" style="color:rgba(255,255,255,.78);opacity:1">先审查计划、确认开发分支事项，再生成固定格式的 workflow 脚本并讲解 phase；用户确认后一次执行完，中途不再交互。</p>
+          <p class="col-desc" style="color:rgba(255,255,255,.78);opacity:1">先审查计划、确认开发分支事项，再生成固定格式的 workflow 脚本并讲解 phase；用户确认后一次执行完，中途不再交互。脚本不压缩、不合并，结束后由调用方按 Stage 处理。</p>
           <ul class="col-list" style="border-top-color:rgba(255,255,255,.2)">
-            <li>Scout → 测试设计与审查 → 实现与审查 → Commit → Stage 审查 → 验证 → 合并</li>
+            <li>Scout → 测试设计与审查 → 实现与审查 → Commit → Stage 审查 → 验证</li>
+            <li>结束后：超过 15 个 Task commit 的 Stage 经同意后压缩，再逐 Stage --no-ff 合并</li>
             <li>测试编写者不改生产代码，实现者不删改测试</li>
-            <li>最终验证是硬门槛，审查与修复轮次有默认上限</li>
           </ul>
         </div>
       </div>
@@ -1507,7 +1507,7 @@
           </div>
           <div class="th-node up accent">
             <span class="dot"></span>
-            <div class="label"><span class="yr">05</span><span class="name">最终审查</span><span class="desc">阻断与建议两级，最多两轮；仍有阻断不合并</span></div>
+            <div class="label"><span class="yr">05</span><span class="name">最终审查</span><span class="desc">阻断与建议两级，最多两轮；仍有阻断不进入合并</span></div>
           </div>
         </div>
       </div>
@@ -1660,8 +1660,9 @@
           <div class="col-tag" style="color:rgba(255,255,255,.62)"><span class="num" style="font-size:14px;color:#fff;border-color:#fff">GIT</span>启动分支 x · 开发分支 y</div>
           <ul class="col-list" style="margin-top:0;border-top-color:rgba(255,255,255,.2)">
             <li>当前需求未提交的 brainstorming、grill、plan、CONTEXT 和 ADR 在 y 上形成一个文档 commit</li>
-            <li>每个 Task 形成一个包含代码、测试和计划进度的 commit；Stage 执行状态 amend 到该 Stage 最后一个 Task commit</li>
-            <li>每个 Stage 完成后 --no-ff 合并到 x；最后一个 Stage 合并前执行完整验证和最终审查</li>
+            <li>每个 Task 形成一个包含代码、测试和计划进度的 commit；单个 Stage 超过 15 个 Task commit 时，经用户同意后压缩为一个；Stage 执行状态 amend 到该 Stage 最后一个 Task commit</li>
+            <li>wf-smart-exec-plan 在每个 Stage 完成后 --no-ff 合并到 x；wf-smart-exec-plan-workflow 的脚本不压缩、不合并，全部 Stage 与最终审查通过后由调用方先压缩、再逐 Stage 合并</li>
+            <li>最后一个 Stage 合并前执行完整验证和最终审查</li>
             <li>全部完成后保留 y，不自动 push 或删除分支</li>
           </ul>
         </div>

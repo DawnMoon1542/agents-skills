@@ -155,43 +155,45 @@ git diff <older_hash>^..<newer_hash>
 
 ## 6. 执行 Squash
 
-使用非交互式 rebase 完成 squash：
+先确认工作区干净，再按 newer_hash 是否等于 HEAD 选择方案。
+
+方案 A：`newer_hash` 等于 HEAD。
 
 ```bash
-GIT_SEQUENCE_EDITOR="sed -i '' '2,\$s/^pick/squash/'" git rebase -i <older_hash>^
-GIT_EDITOR="cat" git rebase --continue  # 不需要，上面会自动处理
-```
-
-实际执行策略（跨平台兼容）：
-
-```bash
-# 方案：使用 git reset --soft + commit
 git reset --soft <older_hash>^
 git commit -m "<类型>: <简述>" -m "<正文>"
 ```
 
-选择 `git reset --soft` 方案，因为：
-- 不依赖交互式编辑器
-- 跨平台兼容
-- 结果等价于 squash rebase
-- 前提：待 squash 的 commits 必须位于分支顶端（newer_hash == HEAD）
+方案 B：`newer_hash` 不是 HEAD。
 
-若 newer_hash 不是 HEAD，则必须使用 rebase 方案：
+rebase todo 必须覆盖 `<older_hash>^..HEAD`：范围内第一个 commit 用 `pick`，范围内其余 commit 用 `squash`，`newer_hash` 之后的 commit 保持 `pick`。只列到 `newer_hash` 会让后续 commit 从 todo 中消失并被丢弃。
 
 ```bash
-# 生成 rebase todo 脚本
-git log --oneline --reverse <older_hash>^..<newer_hash> | \
-  awk 'NR==1{print "pick "$0} NR>1{print "squash "$0}' > /tmp/git-squash-todo
-
-GIT_SEQUENCE_EDITOR="cp /tmp/git-squash-todo" git rebase -i <older_hash>^
+older=$(git rev-parse <older_hash>)
+newer=$(git rev-parse <newer_hash>)
+git rev-list "$older^..HEAD" | grep -qx "$newer" || { echo "newer_hash 不在 older_hash..HEAD 范围内"; exit 1; }
+git log --reverse --format='%H' "$older^..HEAD" | awk -v newer="$newer" '
+NR==1 {print "pick "$0; inrange=1; next}
+inrange && $0==newer {print "squash "$0; inrange=0; next}
+inrange {print "squash "$0; next}
+{print "pick "$0}
+' > /tmp/git-squash-todo
+printf '%s\n\n%s\n' "<类型>: <简述>" "<正文>" > /tmp/git-squash-msg
+GIT_SEQUENCE_EDITOR="cp /tmp/git-squash-todo" GIT_EDITOR="cp /tmp/git-squash-msg" git rebase -i "$older^"
 ```
 
-rebase 过程中若出现冲突，终止 rebase 并通知用户手动处理。
+rebase 会把 `newer_hash` 之后的 commit 重放到压缩后的 commit 上，这些 commit 的 SHA 改变、内容不变。出现冲突时执行 `git rebase --abort`，通知用户，不自行选择冲突内容。
 
 ### 6.1 执行完成
 
 ```bash
 git log --oneline -1
+```
+
+`newer_hash` 不是 HEAD 时，上面显示的是最后一个后续 commit，不是压缩后的 commit。用下面的命令定位压缩结果：
+
+```bash
+git rev-list --reverse <older_hash>^..HEAD | head -1
 ```
 
 展示结果：
