@@ -1005,7 +1005,7 @@
 
       <!-- CONTENT_START -->
 
-      <p>本文档介绍 <code>/Users/dawnmoon/.agents/skills</code> 下的 48 个技能。<code>~/.claude/skills</code> 中的条目都是指向本目录的符号链接，修改技能时只改本目录下的源文件。</p>
+      <p>本文档介绍 <code>/Users/dawnmoon/.agents/skills</code> 下的 48 个技能。<code>~/.claude/skills</code> 中的条目都是指向本目录的符号链接，修改技能时只改本目录下的源文件。新增或删除技能后运行 <code>scripts/link-claude-skills.sh</code> 补齐缺失的链接；已有目录、指向别处的链接只报告，不覆盖，<code>--prune</code> 另外清理指向本仓库的断链。</p>
 
       <aside class="callout callout-info">
         <svg class="callout-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-info"/></svg>

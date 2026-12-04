@@ -1,6 +1,6 @@
 # Skills 技能总览
 
-本文档介绍 `/Users/dawnmoon/.agents/skills` 下的 48 个技能。`~/.claude/skills` 中的条目都是指向本目录的符号链接，修改技能时只改本目录下的源文件。
+本文档介绍 `/Users/dawnmoon/.agents/skills` 下的 48 个技能。`~/.claude/skills` 中的条目都是指向本目录的符号链接，修改技能时只改本目录下的源文件。新增或删除技能后运行 `scripts/link-claude-skills.sh` 补齐缺失的链接；已有目录、指向别处的链接只报告，不覆盖，`--prune` 另外清理指向本仓库的断链。
 
 来自外部仓库、与上游一致的技能以 git submodule 形式放在 `.vendor/<仓库名>/`，顶层保留同名符号链接指向其中的技能目录：agent-browser、answer-me-with-html、design-taste-frontend、guizang-ppt-skill、md2html、modern-web-guidance、node-best-practices、react-best-practices、slidev、smyw。`.vendor` 以点开头，pi 递归查找技能时会跳过它，只通过顶层链接加载选定的技能。新设备克隆本仓库后运行 `git submodule update --init` 取回这些目录；更新某个上游时在 `.vendor/<仓库名>` 中切换到新提交，再在本仓库提交新的版本号。
 
