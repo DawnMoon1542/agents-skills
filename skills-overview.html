@@ -986,7 +986,7 @@
       <header class="doc-header">
         <span class="doc-eyebrow">NOTES</span>
         <h1 class="doc-title">Skills 技能总览</h1>
-        <p class="doc-subtitle">48 个技能的分类索引与研发流程说明，含 Git 规则、验证边界和来源。</p>
+        <p class="doc-subtitle">51 个技能的分类索引与研发流程说明，含 Git 规则、验证边界和来源。</p>
         <div class="doc-meta">
           <span class="doc-meta-item">
             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-file"/></svg>
@@ -1005,13 +1005,13 @@
 
       <!-- CONTENT_START -->
 
-      <p>本文档介绍 <code>/Users/dawnmoon/.agents/skills</code> 下的 48 个技能。<code>~/.claude/skills</code> 中的条目都是指向本目录的符号链接，修改技能时只改本目录下的源文件。新增或删除技能后运行 <code>scripts/link-claude-skills.sh</code> 补齐缺失的链接；已有目录、指向别处的链接只报告，不覆盖，<code>--prune</code> 另外清理指向本仓库的断链。</p>
+      <p>本文档介绍 <code>/Users/dawnmoon/.agents/skills</code> 下的 51 个技能。<code>~/.claude/skills</code> 中的条目都是指向本目录的符号链接，修改技能时只改本目录下的源文件。新增或删除技能后运行 <code>scripts/link-claude-skills.sh</code> 补齐缺失的链接；已有目录、指向别处的链接只报告，不覆盖，<code>--prune</code> 另外清理指向本仓库的断链。</p>
 
       <aside class="callout callout-info">
         <svg class="callout-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-info"/></svg>
         <div class="callout-body">
           <p class="callout-title">背景</p>
-          <p>来自外部仓库、与上游一致的技能以 git submodule 形式放在 <code>.vendor/&lt;仓库名&gt;/</code>，顶层保留同名符号链接指向其中的技能目录：agent-browser、answer-me-with-html、design-taste-frontend、guizang-ppt-skill、md2html、modern-web-guidance、node-best-practices、react-best-practices、slidev、smyw。<code>.vendor</code> 以点开头，pi 递归查找技能时会跳过它，只通过顶层链接加载选定的技能。新设备克隆本仓库后运行 <code>git submodule update --init</code> 取回这些目录；更新某个上游时在 <code>.vendor/&lt;仓库名&gt;</code> 中切换到新提交，再在本仓库提交新的版本号。</p>
+          <p>来自外部仓库、与上游一致的技能以 git submodule 形式放在 <code>.vendor/&lt;仓库名&gt;/</code>，顶层保留同名符号链接指向其中的技能目录：agent-browser、answer-me-with-html、design-taste-frontend、guizang-ppt-skill、md2html、modern-web-guidance、node-best-practices、react-best-practices、slidev。<code>.vendor</code> 以点开头，pi 递归查找技能时会跳过它，只通过顶层链接加载选定的技能。新设备克隆本仓库后运行 <code>git submodule update --init</code> 取回这些目录；更新某个上游时在 <code>.vendor/&lt;仓库名&gt;</code> 中切换到新提交，再在本仓库提交新的版本号。</p>
         </div>
       </aside>
 
@@ -1021,7 +1021,7 @@
       <p>输入 <code>/dev-flow</code> 后，先用一轮澄清对齐目标并判断改动大小，再按大小进入两条流程之一。dev-flow 只由用户显式调用。</p>
       <pre><code>需求澄清：goal-restate，按需加 reframe、sharpen，一轮确认，判断大小
 ├─ 小改动：只涉及一个模块，不改数据结构与对外接口，不加依赖，一两个 commit 完成
-│   blast-radius 动手前模式 → 讨论实现方式 → smyw 预览（可选）
+│   blast-radius 动手前模式 → 讨论实现方式 → html-demo 演示（可选）
 │   → 在当前分支实现 → 子代理审查 → 决策简报：提交与推送
 └─ 大改动：
     wf-brainstorming → wf-grill-with-docs → wf-writing-plans
@@ -1175,7 +1175,7 @@ wf-worktree                      写代码的竞速与 arena 候选各自隔离�
         </table>
       </div>
 
-      <h2 id="cat-requirements">四、需求、上下文与协作（7 个）</h2>
+      <h2 id="cat-requirements">四、需求、上下文与协作（8 个）</h2>
       <div class="table-wrap">
         <table>
           <thead><tr><th>技能</th><th>职责</th></tr></thead>
@@ -1187,6 +1187,7 @@ wf-worktree                      写代码的竞速与 arena 候选各自隔离�
           <tr><td><code>goal-restate</code></td><td>用模型自己的话复述用户目标，暴露假设、歧义与成功标准；用户触发或由 dev-flow 调用</td></tr>
           <tr><td><code>ketchup</code></td><td>进度补报与决策简报：列出每个待决事项的推荐、依据、可能的问题，以及批准后的操作</td></tr>
           <tr><td><code>bro</code></td><td>用户读不懂上一条回复时，改写成无行话的书面中文</td></tr>
+          <tr><td><code>overnight</code></td><td>夜间推进与睡醒复盘：按目标持续工作，在授权范围内修改与提交，维护进度与待决清单；醒来核对提交、测试与报告</td></tr>
           </tbody>
         </table>
       </div>
@@ -1203,28 +1204,30 @@ wf-worktree                      写代码的竞速与 arena 候选各自隔离�
         </table>
       </div>
 
-      <h2 id="cat-design-frontend">六、设计与前端（3 个）</h2>
+      <h2 id="cat-design-frontend">六、设计与前端（4 个）</h2>
       <div class="table-wrap">
         <table>
           <thead><tr><th>技能</th><th>职责</th></tr></thead>
           <tbody>
           <tr><td><code>design-taste-frontend</code></td><td>前端界面的设计规则与组件架构约束</td></tr>
           <tr><td><code>frontend-ui-design-morandi-color-scheme</code></td><td>低饱和莫兰迪配色方案</td></tr>
-          <tr><td><code>smyw</code></td><td>改动页面、交互流程或前后端接口前，生成可拖动、可批注的单文件 HTML 变更预览，反馈可复制回对话</td></tr>
+          <tr><td><code>ai-ui-polish</code></td><td>用短提示分步打磨界面：三版构图、自查复审、扩屏与克制动效</td></tr>
+          <tr><td><code>html-demo</code></td><td>正式实现前交付可交互的单文件 HTML 演示，复刻页面或流程，使用 mock 数据并说明覆盖范围</td></tr>
           </tbody>
         </table>
       </div>
 
-      <h2 id="cat-docs-visual">七、文档、写作、演示与视觉（5 个）</h2>
+      <h2 id="cat-docs-visual">七、文档、写作、演示与视觉（6 个）</h2>
       <div class="table-wrap">
         <table>
           <thead><tr><th>技能</th><th>职责</th></tr></thead>
           <tbody>
           <tr><td><code>answer-me-with-html</code></td><td>把回答做成单页可视化 HTML 讲解或讲解视频</td></tr>
-          <tr><td><code>md2html</code></td><td>长篇 Markdown 转为带 Mermaid、目录与代码高亮的单页 HTML</td></tr>
+          <tr><td><code>md2html</code></td><td>长篇 Markdown 转为带 Mermaid、步骤卡、提示框与侧栏目录的单页 HTML</td></tr>
           <tr><td><code>google-tech-writing</code></td><td>Google 技术写作课程规则库：写、审、润色技术文档时逐条对照用词、语态、句子、列表、段落、文档组织等规则</td></tr>
           <tr><td><code>slidev</code></td><td>面向开发者的 Slidev 幻灯片</td></tr>
           <tr><td><code>guizang-ppt-skill</code></td><td>横向翻页单文件 HTML 幻灯片，杂志风与瑞士风两种风格</td></tr>
+          <tr><td><code>html-report</code></td><td>把量化、优化前后对比与评审结果做成自行编写的单文件 HTML 报告，图表优先并保留方法、限制与原始数据</td></tr>
           </tbody>
         </table>
       </div>

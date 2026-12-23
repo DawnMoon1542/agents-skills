@@ -1,6 +1,3 @@
-[submodule "show-me-you-want-skill"]
-	path = .vendor/show-me-you-want-skill
-	url = https://github.com/nishuzumi/show-me-you-want-skill.git
 [submodule ".vendor/agent-browser"]
 	path = .vendor/agent-browser
 	url = https://github.com/vercel-labs/agent-browser.git

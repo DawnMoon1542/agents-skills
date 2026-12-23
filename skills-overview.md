@@ -1,8 +1,8 @@
 # Skills 技能总览
 
-本文档介绍 `/Users/dawnmoon/.agents/skills` 下的 48 个技能。`~/.claude/skills` 中的条目都是指向本目录的符号链接，修改技能时只改本目录下的源文件。新增或删除技能后运行 `scripts/link-claude-skills.sh` 补齐缺失的链接；已有目录、指向别处的链接只报告，不覆盖，`--prune` 另外清理指向本仓库的断链。
+本文档介绍 `/Users/dawnmoon/.agents/skills` 下的 51 个技能。`~/.claude/skills` 中的条目都是指向本目录的符号链接，修改技能时只改本目录下的源文件。新增或删除技能后运行 `scripts/link-claude-skills.sh` 补齐缺失的链接；已有目录、指向别处的链接只报告，不覆盖，`--prune` 另外清理指向本仓库的断链。
 
-来自外部仓库、与上游一致的技能以 git submodule 形式放在 `.vendor/<仓库名>/`，顶层保留同名符号链接指向其中的技能目录：agent-browser、answer-me-with-html、design-taste-frontend、guizang-ppt-skill、md2html、modern-web-guidance、node-best-practices、react-best-practices、slidev、smyw。`.vendor` 以点开头，pi 递归查找技能时会跳过它，只通过顶层链接加载选定的技能。新设备克隆本仓库后运行 `git submodule update --init` 取回这些目录；更新某个上游时在 `.vendor/<仓库名>` 中切换到新提交，再在本仓库提交新的版本号。
+来自外部仓库、与上游一致的技能以 git submodule 形式放在 `.vendor/<仓库名>/`，顶层保留同名符号链接指向其中的技能目录：agent-browser、answer-me-with-html、design-taste-frontend、guizang-ppt-skill、md2html、modern-web-guidance、node-best-practices、react-best-practices、slidev。`.vendor` 以点开头，pi 递归查找技能时会跳过它，只通过顶层链接加载选定的技能。新设备克隆本仓库后运行 `git submodule update --init` 取回这些目录；更新某个上游时在 `.vendor/<仓库名>` 中切换到新提交，再在本仓库提交新的版本号。
 
 ## 一、研发流程（dev-flow、13 个 wf-* 与 arena，共 15 个）
 
@@ -13,7 +13,7 @@
 ```text
 需求澄清：goal-restate，按需加 reframe、sharpen，一轮确认，判断大小
 ├─ 小改动：只涉及一个模块，不改数据结构与对外接口，不加依赖，一两个 commit 完成
-│   blast-radius 动手前模式 → 讨论实现方式 → smyw 预览（可选）
+│   blast-radius 动手前模式 → 讨论实现方式 → html-demo 演示（可选）
 │   → 在当前分支实现 → 子代理审查 → 决策简报：提交与推送
 └─ 大改动：
     wf-brainstorming → wf-grill-with-docs → wf-writing-plans
@@ -142,7 +142,7 @@ wf-smart-exec-plan 设启动分支为 `x`，按实际开发内容创建分支 `y
 | `benchmark-checklist` | 报告或依据性能数字行动前的七问检查与报告格式 |
 | `perf-investigation` | 性能问题排查与单一指标的迭代优化，冻结测量方式、一次只改一处 |
 
-## 四、需求、上下文与协作（7 个）
+## 四、需求、上下文与协作（8 个）
 
 | 技能 | 职责 |
 |---|---|
@@ -153,6 +153,7 @@ wf-smart-exec-plan 设启动分支为 `x`，按实际开发内容创建分支 `y
 | `goal-restate` | 用模型自己的话复述用户目标，暴露假设、歧义与成功标准；用户触发或由 dev-flow 调用 |
 | `ketchup` | 进度补报与决策简报：列出每个待决事项的推荐、依据、可能的问题，以及批准后的操作 |
 | `bro` | 用户读不懂上一条回复时，改写成无行话的书面中文 |
+| `overnight` | 夜间推进与睡醒复盘：按目标持续工作，在授权范围内修改与提交，维护进度与待决清单；醒来核对提交、测试与报告 |
 
 ## 五、语言与框架（3 个）
 
@@ -162,23 +163,25 @@ wf-smart-exec-plan 设启动分支为 `x`，按实际开发内容创建分支 `y
 | `node-best-practices` | Node.js 与原生 TypeScript 类型剥离、异步、错误处理、测试与性能 |
 | `modern-web-guidance` | HTML、CSS 与客户端 JS 的现代 Web 实践检索 |
 
-## 六、设计与前端（3 个）
+## 六、设计与前端（4 个）
 
 | 技能 | 职责 |
 |---|---|
 | `design-taste-frontend` | 前端界面的设计规则与组件架构约束 |
 | `frontend-ui-design-morandi-color-scheme` | 低饱和莫兰迪配色方案 |
-| `smyw` | 改动页面、交互流程或前后端接口前，生成可拖动、可批注的单文件 HTML 变更预览，反馈可复制回对话 |
+| `ai-ui-polish` | 用短提示分步打磨界面：三版构图、自查复审、扩屏与克制动效 |
+| `html-demo` | 正式实现前交付可交互的单文件 HTML 演示，复刻页面或流程，使用 mock 数据并说明覆盖范围 |
 
-## 七、文档、写作、演示与视觉（5 个）
+## 七、文档、写作、演示与视觉（6 个）
 
 | 技能 | 职责 |
 |---|---|
 | `answer-me-with-html` | 把回答做成单页可视化 HTML 讲解或讲解视频 |
-| `md2html` | 长篇 Markdown 转为带 Mermaid、目录与代码高亮的单页 HTML |
+| `md2html` | 长篇 Markdown 转为带 Mermaid、步骤卡、提示框与侧栏目录的单页 HTML |
 | `google-tech-writing` | Google 技术写作课程规则库：写、审、润色技术文档时逐条对照用词、语态、句子、列表、段落、文档组织等规则 |
 | `slidev` | 面向开发者的 Slidev 幻灯片 |
 | `guizang-ppt-skill` | 横向翻页单文件 HTML 幻灯片，杂志风与瑞士风两种风格 |
+| `html-report` | 把量化、优化前后对比与评审结果做成自行编写的单文件 HTML 报告，图表优先并保留方法、限制与原始数据 |
 
 ## 八、工具（4 个）
 
